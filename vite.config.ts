@@ -1,0 +1,118 @@
+import oxfmt from "@agntn/ox/oxfmt";
+import oxlint from "@agntn/ox/oxlint";
+import { defineConfig } from "vite-plus";
+
+const [readonlySeverity, readonlyOptions] =
+  oxlint.rules["typescript/prefer-readonly-parameter-types"];
+
+export default defineConfig({
+  fmt: oxfmt,
+  lint: {
+    ...oxlint,
+    rules: {
+      ...oxlint.rules,
+      "typescript/prefer-readonly-parameter-types": [
+        readonlySeverity,
+        {
+          ...readonlyOptions,
+          allow: [
+            ...readonlyOptions.allow,
+            /** Parsers move, count and collect through these: mutable by design. */
+            {
+              from: "file",
+              name: [
+                "AttachmentStore",
+                "BodyDestination",
+                "Book",
+                "Budget",
+                "Catalog",
+                "CellBudget",
+                "CellDraft",
+                "Collected",
+                "Collector",
+                "CompactFont",
+                "Contents",
+                "Converter",
+                "Counters",
+                "Cutter",
+                "Destination",
+                "DrawContext",
+                "DrawnLetters",
+                "EmbeddedMap",
+                "Emptiness",
+                "Fields",
+                "FlatSink",
+                "Flow",
+                "FontReader",
+                "Footnotes",
+                "FormField",
+                "Frame",
+                "Grid",
+                "Group",
+                "InlineBuilder",
+                "Interpreter",
+                "Lexer",
+                "Line",
+                "LineReader",
+                "LinkRef",
+                "Listing",
+                "LossLog",
+                "LzwDecoder",
+                "NoteBook",
+                "NoteIndex",
+                "NoteSelection",
+                "Numbering",
+                "OdfContext",
+                "OfficePackage",
+                "OpenPiece",
+                "PageLayout",
+                "Pager",
+                "PartSource",
+                "Paths",
+                "PdfBook",
+                "PdfFile",
+                "PdfFont",
+                "PdfStream",
+                "Reading",
+                "Relations",
+                "RowDefBuilder",
+                "RtfContext",
+                "RtfTokenizer",
+                "Scope",
+                "Sheet",
+                "SheetRows",
+                "Sink",
+                "SlideShapes",
+                "Story",
+                "StructTree",
+                "Styles",
+                "StyleSampler",
+                "TableDraft",
+                "TableRows",
+                "TaggedReader",
+                "Terms",
+                "Word",
+                "Writer",
+                "XmlReader",
+                "Zip",
+              ],
+            },
+          ],
+        },
+      ],
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["typebox", "typebox/*"],
+              message:
+                "Take `Type` from `@agntn/tools`: OMP rewrites a bare `typebox` import to its facade, and `Value.Check` then accepts anything.",
+            },
+          ],
+        },
+      ],
+    },
+    ignorePatterns: [],
+  },
+});
