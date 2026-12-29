@@ -384,6 +384,25 @@ describe("html", () => {
     expect(table).toBe("cell");
   });
 
+  it("leaves a footnote mark as text when its only target is in a template", () => {
+    const markup =
+      '<p>Claim<a role="doc-noteref" href="#n">1</a></p>' +
+      '<template><aside id="n">Sample</aside></template>';
+    const page = readText(markup);
+    expect(page.notes).toEqual([]);
+    expect(blockText(page.pages[0]!.blocks)).toBe("Claim1");
+  });
+
+  it("ignores the template itself as a target and as leftover endnote content", () => {
+    const markup =
+      '<p>A<a role="doc-noteref" href="#card">1</a><a role="doc-noteref" href="#n">2</a></p>' +
+      '<section role="doc-endnotes"><hr><aside id="n">Proof.</aside>' +
+      '<template id="card"><p>Sample</p></template></section>';
+    const page = readText(markup);
+    expect(page.notes.map((note) => blockText(note.blocks))).toEqual(["Proof."]);
+    expect(page.pages[0]!.blocks).toHaveLength(1);
+  });
+
   it("keeps a note in place when only a hidden mark refers to it", () => {
     const markup = '<p>a<a role="doc-noteref" href="#n" hidden>1</a></p><aside id="n">Kept</aside>';
     expect(textsOf(markup)).toEqual(["a", "Kept"]);

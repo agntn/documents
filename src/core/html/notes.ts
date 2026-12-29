@@ -3,7 +3,7 @@
  * of a note leaves its place for the notes when something being read refers to it.
  */
 import type { Block, Note } from "../model.ts";
-import { elements, type XmlElement, type XmlNode } from "../xml.ts";
+import type { XmlElement, XmlNode } from "../xml.ts";
 import { declarations, isHidden } from "./style.ts";
 
 /** A place in a document: its path inside a book, empty for a page, and an element id. */
@@ -76,11 +76,17 @@ function isUnseen(element: XmlElement): boolean {
   return UNWALKED.has(element.name) || isHidden(element, declarations(element));
 }
 
+function noteChildren(element: XmlElement): XmlElement[] {
+  return element.children.filter(
+    (node): node is XmlElement => typeof node !== "string" && node.name !== "template",
+  );
+}
+
 function* all(root: XmlElement): Generator<XmlElement, void> {
   const waiting = [root];
   for (let next = waiting.pop(); next; next = waiting.pop()) {
     yield next;
-    const inside = elements(next);
+    const inside = noteChildren(next);
     for (let at = inside.length - 1; at >= 0; at--) waiting.push(inside[at]!);
   }
 }
@@ -130,7 +136,7 @@ class NoteIndex {
     this.#ids = new Map();
     for (const element of all(this.root)) this.#gather(element);
     for (const element of [...this.#order.keys()].toReversed()) {
-      const child = elements(element).at(-1);
+      const child = noteChildren(element).at(-1);
       this.#last.set(element, child ? this.#last.get(child)! : this.#order.get(element)!);
     }
     return this.#ids;
@@ -144,7 +150,7 @@ class NoteIndex {
     this.#order.set(element, this.#order.size);
     const parent = this.#parents.get(element);
     if (isEndnote(element) || (parent && this.#endnotes.has(parent))) this.#endnotes.add(element);
-    for (const child of elements(element)) this.#parents.set(child, element);
+    for (const child of noteChildren(element)) this.#parents.set(child, element);
   }
 
   holder(element: XmlElement): XmlElement {
@@ -237,7 +243,7 @@ class Emptiness {
 
   #isNothing(node: XmlNode): boolean {
     if (typeof node === "string") return node.trim() === "";
-    if (this.#bodies.has(node) || node.name === "hr") return true;
+    if (this.#bodies.has(node) || node.name === "hr" || node.name === "template") return true;
     return node.name !== "img" && this.of(node);
   }
 }
