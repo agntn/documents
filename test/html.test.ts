@@ -422,6 +422,17 @@ describe("html", () => {
     expect(page.pages[0]!.blocks).toHaveLength(1);
   });
 
+  it("keeps the words of a note link to a paragraph with a hidden mark", () => {
+    const markup =
+      '<p id="claim">Claim<a role="doc-noteref" href="#n">1</a></p>' +
+      '<p id="methods">Methods<a hidden role="doc-noteref" href="#n">2</a></p>' +
+      '<aside id="n">Details: <a href="#methods">methodology</a>.' +
+      '<a href="#claim">Back</a><a role="doc-backlink" href="#methods">Return</a></aside>';
+    expect(readText(markup).notes.map((note) => blockText(note.blocks))).toEqual([
+      "Details: methodology.",
+    ]);
+  });
+
   it("keeps a note in place when only a hidden mark refers to it", () => {
     const markup = '<p>a<a role="doc-noteref" href="#n" hidden>1</a></p><aside id="n">Kept</aside>';
     expect(textsOf(markup)).toEqual(["a", "Kept"]);

@@ -92,6 +92,19 @@ describe("epub", () => {
     expect(document.notes.map((note) => blockText(note.blocks))).toEqual(["Proof."]);
   });
 
+  it("keeps a note link's text when its target sits inside a hidden passage", () => {
+    const book = bookOf({
+      chapters: {
+        "a.xhtml":
+          '<p>Claim<a epub:type="noteref" href="notes.xhtml#n" id="r1">1</a></p>' +
+          '<p hidden="hidden"><a epub:type="noteref" href="notes.xhtml#n" id="r2">2</a></p>',
+        "notes.xhtml":
+          '<aside id="n"><a href="a.xhtml#r1">Back</a>See <a href="a.xhtml#r2">appendix</a>.</aside>',
+      },
+    });
+    expect(read(book).notes.map((note) => blockText(note.blocks))).toEqual(["See appendix."]);
+  });
+
   it("finds the chapter's note even when a template uses the same id", () => {
     const book = bookOf({
       chapters: {
