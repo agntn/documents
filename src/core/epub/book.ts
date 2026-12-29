@@ -183,7 +183,8 @@ export class Book {
     if (this.#encrypted.has(path)) return undefined;
     const bytes = this.#source.zip.read(path);
     if (!bytes) return undefined;
-    const { text, replaced } = decodeHtml(bytes);
+    const type = this.#types.get(path) ?? mediaTypeOf(path);
+    const { text, replaced } = decodeHtml(bytes, type !== "text/html");
     if (replaced > 0) this.#note("unmapped-text", path, replaced);
     return text;
   }

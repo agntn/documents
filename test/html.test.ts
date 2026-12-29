@@ -295,6 +295,15 @@ describe("html", () => {
     expect(textsOf("<meta charset=utf-16><p>Łódź")).toEqual(["Łódź"]);
   });
 
+  it("reads a charset after an empty SVG or XHTML title", () => {
+    for (const prefix of ["<svg><title/></svg>", '<?xml version="1.0"?><html><head><title/>']) {
+      const head = `${prefix}<meta charset="iso-8859-2"/><p>`;
+      const bytes = new Uint8Array([...new TextEncoder().encode(head), 0xb1]);
+      expect(blockText(read(bytes).pages[0]!.blocks)).toBe("ą");
+    }
+    expect(textsOf("<title/><meta charset=windows-1252></title><p>Łódź")).toEqual(["Łódź"]);
+  });
+
   it("uses a later content-type declaration after an unknown charset", () => {
     const head =
       '<meta charset=unknown><meta content="text/html; charset=iso-8859-2" http-equiv="Content-Type">';

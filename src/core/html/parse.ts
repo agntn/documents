@@ -4,7 +4,7 @@
  */
 import type { Budget } from "../bytes.ts";
 import type { XmlAttributes, XmlElement, XmlNode } from "../xml.ts";
-import { HtmlTokenizer, NO_ATTRIBUTES, RAW } from "./tokenizer.ts";
+import { HtmlTokenizer, NO_ATTRIBUTES } from "./tokenizer.ts";
 
 /** Elements and texts between two charges against the budget. */
 const CHARGE_EVERY = 4096;
@@ -21,6 +21,19 @@ const VOID = new Set(
     " ",
   ),
 );
+
+/** Elements whose content is text, with whether references count in it. */
+const RAW: Readonly<Record<string, boolean>> = {
+  script: false,
+  style: false,
+  xmp: false,
+  iframe: false,
+  noembed: false,
+  noframes: false,
+  plaintext: false,
+  textarea: true,
+  title: true,
+};
 
 /** Start tags that close an open paragraph. */
 const ENDS_PARAGRAPH = new Set(

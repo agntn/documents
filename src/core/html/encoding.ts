@@ -1,6 +1,6 @@
 /** Finds the character set of a page or a book chapter the way browsers do. */
-import type { XmlAttributes } from "../xml.ts";
-import { HtmlTokenizer, RAW } from "./tokenizer.ts";
+import { descendants, type XmlAttributes } from "../xml.ts";
+import { parseHtml } from "./parse.ts";
 
 /** How far into a file a `<meta charset>` counts. */
 const PRESCAN = 4096;
@@ -18,14 +18,28 @@ export interface Decoded {
 }
 
 /**
+ * Recognizes standalone XHTML when no media type came with the page.
+ * @param text - The page or its opening bytes as text
+ * @returns {boolean} Whether to honor self-closing tags
+ */
+export function isXhtml(text: string): boolean {
+  const head = text.slice(0, 1024);
+  return (
+    /^\s*<\?xml\s/u.test(head) ||
+    /\sxmlns\s*=\s*["']http:\/\/www\.w3\.org\/1999\/xhtml["']/u.test(head)
+  );
+}
+
+/**
  * Turns the bytes of a page into text: by byte order mark, by the encoding it declares, as UTF-8
  * when that reads cleanly, else as windows-1252.
  * @param bytes - The file
+ * @param xhtml - Whether the book declares this chapter as XHTML
  * @returns {Decoded} The text and how much didn't decode
  */
-export function decodeHtml(bytes: Uint8Array): Decoded {
+export function decodeHtml(bytes: Uint8Array, xhtml?: boolean): Decoded {
   const mark = BOMS.find(([start]) => start.every((byte, at) => bytes[at] === byte))?.[1];
-  const decoder = mark === undefined ? declared(bytes) : new TextDecoder(mark);
+  const decoder = mark === undefined ? declared(bytes, xhtml) : new TextDecoder(mark);
   if (!decoder) return sniffed(bytes);
   const text = decoder.decode(bytes);
   return { text, replaced: countReplaced(text) };
@@ -57,18 +71,18 @@ function sniffed(bytes: Uint8Array): Decoded {
   }
 }
 
-function declared(bytes: Uint8Array): InstanceType<typeof TextDecoder> | undefined {
+function declared(
+  bytes: Uint8Array,
+  xhtml?: boolean,
+): InstanceType<typeof TextDecoder> | undefined {
   const head = new TextDecoder("windows-1252").decode(bytes.subarray(0, PRESCAN));
   const xml = /^\s*<\?xml[^>]{0,200}?\sencoding\s*=\s*["']([\w.:-]{1,40})["']/iu.exec(head)?.[1];
   const decoder = decoderFor(xml);
   if (decoder || !/<meta[\t\n\f\r /]/iu.test(head)) return decoder;
-  const tokens = new HtmlTokenizer(head, false);
-  while (tokens.next()) {
-    if (tokens.kind !== "open") continue;
-    if (tokens.name === "meta") {
-      const found = decoderFor(metaCharset(tokens.attributes));
-      if (found) return found;
-    } else if (Object.hasOwn(RAW, tokens.name)) tokens.raw(tokens.name, false);
+  const { root } = parseHtml(head, { xhtml: xhtml ?? isXhtml(head) });
+  for (const meta of descendants(root, "meta")) {
+    const found = decoderFor(metaCharset(meta.attributes));
+    if (found) return found;
   }
   return undefined;
 }

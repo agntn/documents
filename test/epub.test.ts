@@ -18,6 +18,18 @@ function lossesOf(document: Document): string[] {
 const AES = "http://www.w3.org/2001/04/xmlenc#aes256-cbc";
 
 describe("epub", () => {
+  it("uses the chapter media type when scanning past an empty title", () => {
+    const head = '<html><head><title/><meta charset="iso-8859-2"/></head><body><p>';
+    const data = new Uint8Array([...new TextEncoder().encode(head), 0xb1]);
+    const book = bookOf({
+      chapters: {},
+      manifest: '<item id="a" href="a.xhtml" media-type="application/xhtml+xml"/>',
+      spine: '<itemref idref="a"/>',
+      files: [{ name: "OEBPS/a.xhtml", data }],
+    });
+    expect(chaptersOf(read(book))).toEqual(["ą"]);
+  });
+
   it("reads chapters in spine order, titled by the navigation document", () => {
     const book = bookOf({
       chapters: {

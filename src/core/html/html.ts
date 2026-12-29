@@ -4,18 +4,10 @@ import type { Block, Document, Note, Page } from "../model.ts";
 import { headingOutline, outsideHref } from "../walk.ts";
 import type { XmlElement } from "../xml.ts";
 import { Converter, type PageContext } from "./convert.ts";
-import { decodeHtml } from "./encoding.ts";
+import { decodeHtml, isXhtml } from "./encoding.ts";
 import { pageMetadata } from "./metadata.ts";
 import { type Anchor, Footnotes } from "./notes.ts";
 import { parseHtml } from "./parse.ts";
-
-function isXhtml(text: string): boolean {
-  const head = text.slice(0, 1024);
-  return (
-    /^\s*<\?xml\s/u.test(head) ||
-    /\sxmlns\s*=\s*["']http:\/\/www\.w3\.org\/1999\/xhtml["']/u.test(head)
-  );
-}
 
 function parsePage(bytes: Uint8Array, reading: Reading): XmlElement {
   const { text, replaced } = decodeHtml(bytes);
