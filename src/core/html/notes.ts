@@ -329,15 +329,29 @@ export class Footnotes {
     );
   }
 
+  #addCaller(body: Body, path: string, id: string | undefined): void {
+    if (id === undefined) return;
+    let callers = this.#callers.get(body);
+    if (!callers) {
+      callers = new Set();
+      this.#callers.set(body, callers);
+    }
+    callers.add(`${path}#${id}`);
+  }
+
   #built(): Graph {
     if (this.#graph) return this.#graph;
     const fromText: [string, Body][] = [];
     const fromBody: [Body, Body][] = [];
     for (const { element, path } of this.#references) {
-      const { body, unseen } = this.#around(element, this.#index(path)!);
+      const index = this.#index(path)!;
+      const { body, unseen } = this.#around(element, index);
       if (unseen) continue;
-      if (body) fromBody.push([body, this.#targets.get(element)!]);
-      else fromText.push([path, this.#targets.get(element)!]);
+      const target = this.#targets.get(element)!;
+      this.#addCaller(target, path, element.attributes["id"]);
+      this.#addCaller(target, path, index.parent(element)?.attributes["id"]);
+      if (body) fromBody.push([body, target]);
+      else fromText.push([path, target]);
     }
     const located = grouped([...this.#bodies.values()].map((body) => [body.path, body] as const));
     for (const bodies of located.values()) bodies.sort((a, b) => a.order - b.order);
@@ -399,12 +413,6 @@ export class Footnotes {
     if (!target) return;
     if (target.path === from && index.contains(target.element, reference)) return;
     const body = this.#bodyOf(target.element, target.path);
-    const callers = this.#callers.get(body) ?? new Set();
-    this.#callers.set(body, callers);
-    for (const caller of [reference, index.parent(reference)]) {
-      const id = caller?.attributes["id"];
-      if (id !== undefined) callers.add(`${from}#${id}`);
-    }
     this.#targets.set(reference, body);
     this.#references.push({ element: reference, path: from });
   }
