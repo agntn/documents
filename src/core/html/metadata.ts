@@ -45,8 +45,8 @@ function* described(root: XmlElement): Generator<XmlElement, void> {
     yield next;
     for (let at = next.children.length - 1; at >= 0; at--) {
       const node = next.children[at]!;
-      if (typeof node !== "string" && node.name !== "svg" && node.name !== "math")
-        waiting.push(node);
+      if (typeof node === "string" || node.name === "template") continue;
+      if (node.name !== "svg" && node.name !== "math") waiting.push(node);
     }
   }
 }

@@ -288,6 +288,19 @@ describe("html", () => {
     expect(blockText(read(windows).pages[0]!.blocks)).toBe("“x”");
   });
 
+  it("leaves template titles and authors out of page metadata", () => {
+    const template =
+      '<template><title>Card</title><meta name="author" content="Sample"></template>';
+    const page = `<head>${template}<title>Atlas</title><meta name="author" content="Jo"></head>`;
+    expect(readText(page).metadata).toMatchObject({ title: "Atlas", authors: ["Jo"] });
+
+    const fallback = `<head><meta property="og:title" content="Map"></head><body>${template}</body>`;
+    expect(inspect(new TextEncoder().encode(fallback)).metadata).toEqual({
+      title: "Map",
+      pages: 1,
+    });
+  });
+
   it("reads what the page says about itself", () => {
     const markup =
       '<html lang="pl"><head><title>T&amp;C</title><meta name="author" content="A; B"><meta name="keywords" content="x, y"><meta property="article:published_time" content="2024-01-02"></head><body><h2>H</h2></body></html>';
