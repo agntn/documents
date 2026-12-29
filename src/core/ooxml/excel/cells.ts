@@ -44,7 +44,10 @@ function serialOf(iso: string, date1904: boolean): number | undefined {
     /^(\d{4}-\d{2}-\d{2})?(?:T?(\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?))?Z?$/u.exec(iso) ?? [];
   const start = date1904 ? "1904-01-01" : "1899-12-30";
   const at = Date.parse(`${date ?? start}T${time}Z`);
-  return Number.isNaN(at) ? undefined : (at - Date.parse(`${start}T00:00Z`)) / DAY_MILLISECONDS;
+  if (Number.isNaN(at)) return undefined;
+  const serial = (at - Date.parse(`${start}T00:00Z`)) / DAY_MILLISECONDS;
+  // Counting from December 30 puts January 1 at 2. Excel's extra day comes after February 28.
+  return !date1904 && serial >= 2 && serial < 61 ? serial - 1 : serial;
 }
 
 function dateContent(value: string, style: number, source: CellSource): readonly Inline[] {
