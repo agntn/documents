@@ -107,6 +107,18 @@ describe("html", () => {
     ).toMatchObject([{ items: [{}] }, { start: 7, items: [{}] }]);
   });
 
+  it("keeps siblings after an invisible item outside its marker", () => {
+    const markup =
+      '<ol><li>one</li><li style="visibility:hidden" value="6">secret</li>' +
+      "<div>visible sibling</div><ul><li>nested</li></ul><li>seven</li></ol>";
+    expect(blocksOf(markup)).toMatchObject([
+      { type: "list", items: [{}] },
+      paragraph("visible sibling"),
+      { type: "list", ordered: false, items: [{}] },
+      { type: "list", start: 7, items: [{}] },
+    ]);
+  });
+
   it("reads check boxes of a task list", () => {
     expect(
       blocksOf('<ul><li><input type="checkbox" checked> done<li><input type="checkbox">open</ul>'),
