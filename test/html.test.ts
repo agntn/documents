@@ -278,6 +278,39 @@ describe("html", () => {
     ]);
   });
 
+  it("ignores charset lookalikes before the page declares its encoding", () => {
+    for (const prefix of [
+      '<meta data-charset="windows-1252">',
+      '<meta name="description" content="charset=windows-1252">',
+      '<div title="<meta charset=windows-1252>"></div>',
+      '<script>const example = "<meta charset=windows-1252>"</script>',
+    ]) {
+      expect(textsOf(`${prefix}<meta charset=utf-8><p>Łódź ąę €`)).toEqual(["Łódź ąę €"]);
+    }
+  });
+
+  it("trusts a UTF-16 byte order mark but reads a UTF-16 meta label as UTF-8", () => {
+    const marked = Buffer.from("\uFEFF<meta charset=utf-8><p>Łódź", "utf16le");
+    expect(blockText(read(marked).pages[0]!.blocks)).toBe("Łódź");
+    expect(textsOf("<meta charset=utf-16><p>Łódź")).toEqual(["Łódź"]);
+  });
+
+  it("reads a charset after an empty SVG or XHTML title", () => {
+    for (const prefix of ["<svg><title/></svg>", '<?xml version="1.0"?><html><head><title/>']) {
+      const head = `${prefix}<meta charset="iso-8859-2"/><p>`;
+      const bytes = new Uint8Array([...new TextEncoder().encode(head), 0xb1]);
+      expect(blockText(read(bytes).pages[0]!.blocks)).toBe("ą");
+    }
+    expect(textsOf("<title/><meta charset=windows-1252></title><p>Łódź")).toEqual(["Łódź"]);
+  });
+
+  it("uses a later content-type declaration after an unknown charset", () => {
+    const head =
+      '<meta charset=unknown><meta content="text/html; charset=iso-8859-2" http-equiv="Content-Type">';
+    const bytes = new Uint8Array([...new TextEncoder().encode(`${head}<p>`), 0xb1]);
+    expect(blockText(read(bytes).pages[0]!.blocks)).toBe("ą");
+  });
+
   it("decodes by the declared character set, or windows-1252 when UTF-8 doesn't fit", () => {
     const latin2 = new Uint8Array([
       ...new TextEncoder().encode('<meta charset="iso-8859-2"><p>'),
