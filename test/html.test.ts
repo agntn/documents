@@ -119,6 +119,23 @@ describe("html", () => {
     ]);
   });
 
+  it("skips disabled options and groups when a drop-down has no selection", () => {
+    const markup =
+      "<p>City: <select><option disabled>Choose<optgroup disabled><option>Paris</optgroup>" +
+      '<optgroup><option label="">Rome<option>Berlin</optgroup></select></p>' +
+      "<p>Next: <select><option disabled>Unavailable</select></p>";
+    expect(textsOf(markup)).toEqual(["City: Rome", "Next:"]);
+    expect(readText(markup).losses).toMatchObject([{ kind: "hidden-text", count: 4 }]);
+  });
+
+  it("keeps explicit selections and disabled rows in open lists", () => {
+    const options = "<option selected>First<option disabled selected>Last";
+    expect(textsOf(`<p><select>${options}</select></p>`)).toEqual(["Last"]);
+    for (const mode of ["multiple", 'size="2"']) {
+      expect(textsOf(`<p><select ${mode}>${options}</select></p>`)).toEqual(["First\nLast"]);
+    }
+  });
+
   it("reads check boxes of a task list", () => {
     expect(
       blocksOf('<ul><li><input type="checkbox" checked> done<li><input type="checkbox">open</ul>'),
