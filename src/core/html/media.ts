@@ -143,6 +143,29 @@ export function embed(converter: Converter, element: XmlElement): void {
   converter.lose(EMBEDS[element.name]!);
 }
 
+function firstEnabled(element: XmlElement): XmlElement | undefined {
+  for (const child of element.children) {
+    if (typeof child === "string") continue;
+    if (child.name === "option" || child.name === "optgroup") {
+      if (child.attributes["disabled"] !== undefined) continue;
+      if (child.name === "option") return child;
+    }
+    const option = firstEnabled(child);
+    if (option) return option;
+  }
+  return undefined;
+}
+
+function selection(element: XmlElement, options: readonly XmlElement[]): readonly XmlElement[] {
+  if (element.attributes["multiple"] !== undefined || Number(element.attributes["size"]) > 1) {
+    return options;
+  }
+  const chosen =
+    options.findLast((option) => option.attributes["selected"] !== undefined) ??
+    firstEnabled(element);
+  return chosen ? [chosen] : [];
+}
+
 /**
  * Text a `select` shows: its chosen option, or all of them in an open list.
  * @param converter - The walk it is part of
@@ -152,16 +175,11 @@ export function embed(converter: Converter, element: XmlElement): void {
 export function select(converter: Converter, element: XmlElement, spot: Spot): void {
   const { flow, style } = spot;
   const options = [...descendants(element, "option")];
-  const open =
-    element.attributes["multiple"] !== undefined || Number(element.attributes["size"]) > 1;
-  const chosen = options.filter((option) => option.attributes["selected"] !== undefined);
-  const shown = open
-    ? options
-    : [chosen.at(-1) ?? options[0]].filter((option) => option !== undefined);
+  const shown = selection(element, options);
   flow.line.space();
   for (const [at, option] of shown.entries()) {
     if (at > 0) flow.line.break(style.link);
-    flow.line.text(option.attributes["label"] ?? textOf(option), style.marks, style.link);
+    flow.line.text(option.attributes["label"] || textOf(option), style.marks, style.link);
   }
   const rest = options.length - shown.length;
   if (rest > 0) converter.lose("hidden-text", "options of a drop-down list", rest);
