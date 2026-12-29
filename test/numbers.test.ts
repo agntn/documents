@@ -86,6 +86,18 @@ describe("formatValue", () => {
     ]);
   });
 
+  it("keeps the calendar day until midnight when the format hides the time", () => {
+    shows([
+      [45000.999998, "dddd, mmmm d, yyyy", "Wednesday, March 15, 2023"],
+      [45001, "yyyy-mm-dd", "2023-03-16"],
+      [59.999998, "yyyy-mm-dd", "1900-02-28"],
+      [60.999998, "yyyy-mm-dd", "1900-02-29"],
+      [2958465.999998, "yyyy-mm-dd", "9999-12-31"],
+      [1.999998, "[h]:mm:ss", "48:00:00"],
+    ]);
+    expect(formatValue(0.999998, "yyyy-mm-dd", true)).toBe("1904-01-01");
+  });
+
   it("keeps Excel's 1900 leap day and counts 1904 workbooks", () => {
     shows([
       [60, "yyyy-mm-dd dddd", "1900-02-29 Wednesday"],
