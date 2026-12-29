@@ -1,6 +1,6 @@
 {
   "name": "@agntn/documents",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Read PDF, Word, Excel, PowerPoint, OpenDocument, EPUB, RTF and HTML files as Markdown or text, with a list of what got lost on the way",
   "keywords": [
     "cli",
