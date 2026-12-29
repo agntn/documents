@@ -139,6 +139,20 @@ describe("xlsx cells", () => {
     expect(textOf(oneSheet(xml, { formats: [14] }))).toBe("2023-03-15");
   });
 
+  it.each([
+    ["1900-01-01", "1900-01-01 00:00"],
+    ["1900-02-28T12:30:00Z", "1900-02-28 12:30"],
+    ["1900-03-01", "1900-03-01 00:00"],
+  ])("keeps the calendar date of %s across Excel's extra leap day", (value, expected) => {
+    const xml = `<sheetData><row><c t="d" s="1"><v>${value}</v></c></row></sheetData>`;
+    expect(textOf(oneSheet(xml, { formats: [22] }))).toBe(expected);
+  });
+
+  it("leaves early ISO dates in the 1904 calendar alone", () => {
+    const xml = '<sheetData><row><c t="d" s="1"><v>1904-02-28</v></c></row></sheetData>';
+    expect(textOf(oneSheet(xml, { formats: [14], date1904: true }))).toBe("1904-02-28");
+  });
+
   it("counts dates from 1904 when the workbook does", () => {
     const xml = '<sheetData><row><c s="1"><v>1</v></c></row></sheetData>';
     expect(textOf(oneSheet(xml, { formats: [14], date1904: true }))).toBe("1904-01-02");
