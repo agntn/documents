@@ -174,6 +174,25 @@ describe("html", () => {
     ]);
   });
 
+  it("extends a zero rowspan to the end of its group, not into the next month", () => {
+    for (const zero of ["00", " +0", "0rows"]) {
+      const markup =
+        `<table><tbody><tr><td rowspan="${zero}" colspan="00">May<td>5<tr><td>6</tbody>` +
+        '<tbody><tr><td rowspan="invalid">June<td rowspan="-1">7<tr><td>July<td>8</tbody></table>';
+      expect(blocksOf(markup)).toEqual([
+        {
+          type: "table",
+          rows: [
+            { cells: [{ blocks: [paragraph("May")], rowSpan: 2 }, { blocks: [paragraph("5")] }] },
+            { cells: [{ blocks: [paragraph("6")] }] },
+            { cells: [{ blocks: [paragraph("June")] }, { blocks: [paragraph("7")] }] },
+            { cells: [{ blocks: [paragraph("July")] }, { blocks: [paragraph("8")] }] },
+          ],
+        },
+      ]);
+    }
+  });
+
   it("keeps preformatted text and its language", () => {
     expect(blocksOf('<pre><code class="language-js">\nlet a\n  = 1;\n</code></pre>')).toEqual([
       { type: "code", text: "let a\n  = 1;", language: "js" },
