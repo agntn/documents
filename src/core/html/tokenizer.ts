@@ -5,6 +5,19 @@
 import { html } from "@agntn/encodings/html";
 import type { XmlAttributes } from "../xml.ts";
 
+/** Elements whose content is text, with whether references count in it. */
+export const RAW: Readonly<Record<string, boolean>> = {
+  script: false,
+  style: false,
+  xmp: false,
+  iframe: false,
+  noembed: false,
+  noframes: false,
+  plaintext: false,
+  textarea: true,
+  title: true,
+};
+
 /** The parts of a tag, each matched where the tokenizer stands. */
 const PARTS = {
   /** Up to white space, a slash or the end of the tag. */
