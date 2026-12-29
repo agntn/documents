@@ -57,6 +57,16 @@ export function declarations(element: XmlElement): ReadonlyMap<string, string> {
 }
 
 /**
+ * `visibility: hidden` keeps a place in the list. `display: none` gives it up.
+ * @param element - The element
+ * @param css - Its declarations
+ * @returns {boolean} Whether the element takes up space
+ */
+export function inLayout(element: XmlElement, css: ReadonlyMap<string, string>): boolean {
+  return !hiddenByMarkup(element) && css.get("display") !== "none";
+}
+
+/**
  * Tells whether a browser would leave an element out of the page.
  * @param element - The element
  * @param css - Its declarations
@@ -64,12 +74,7 @@ export function declarations(element: XmlElement): ReadonlyMap<string, string> {
  */
 export function isHidden(element: XmlElement, css: ReadonlyMap<string, string>): boolean {
   const visibility = css.get("visibility");
-  return (
-    hiddenByMarkup(element) ||
-    css.get("display") === "none" ||
-    visibility === "hidden" ||
-    visibility === "collapse"
-  );
+  return !inLayout(element, css) || visibility === "hidden" || visibility === "collapse";
 }
 
 function hiddenByMarkup({ name, attributes }: XmlElement): boolean {

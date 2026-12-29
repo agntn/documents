@@ -1,9 +1,9 @@
 /** Turns `ul`, `ol` and their relatives into lists, numbered as a browser numbers them. */
 import type { ListItem } from "../model.ts";
-import { elements, type XmlElement, type XmlNode } from "../xml.ts";
+import type { XmlElement, XmlNode } from "../xml.ts";
 import type { Converter, Spot } from "./convert.ts";
 import type { Flow } from "./line.ts";
-import { declarations, type Style, styled } from "./style.ts";
+import { declarations, inLayout, type Style, styled } from "./style.ts";
 
 /** How deep a check box may sit inside the first element of a task. */
 const CHECKBOX_REACH = 4;
@@ -79,13 +79,17 @@ function integer(value: string | undefined): number | undefined {
 interface Entry {
   readonly element?: XmlElement;
   readonly nodes: readonly XmlNode[];
+  readonly counterOnly?: boolean;
 }
 
 function entries(converter: Converter, element: XmlElement): Entry[] {
-  const found: { element?: XmlElement; nodes: XmlNode[] }[] = [];
+  const found: { element?: XmlElement; nodes: XmlNode[]; counterOnly?: boolean }[] = [];
   for (const node of element.children) {
     if (typeof node !== "string" && node.name === "li") {
       if (converter.shown(node)) found.push({ element: node, nodes: [...node.children] });
+      else if (inLayout(node, declarations(node))) {
+        found.push({ element: node, nodes: [], counterOnly: true });
+      }
     } else if (typeof node !== "string" || node.trim() !== "") {
       const last = found.at(-1);
       if (last) last.nodes.push(node);
@@ -139,6 +143,12 @@ class Items {
     this.#next = number + 1;
   }
 
+  walkSiblings(converter: Converter, entry: Entry, spot: Spot): void {
+    if (entry.nodes.length === 0) return;
+    this.close();
+    converter.walk(entry.nodes, spot);
+  }
+
   close(): void {
     if (this.#items.length === 0) return;
     const start = this.#ordered && this.#start !== 1 ? { start: this.#start } : {};
@@ -161,11 +171,13 @@ function labelOf(numbering: Numbering, entry: Entry, number: number): string | u
   return text === undefined ? undefined : `${text}.`;
 }
 
-function itemOf(converter: Converter, entry: Entry, style: Style): ListItem {
+function itemOf(converter: Converter, entry: Entry, style: Style): ListItem | undefined {
+  if (entry.nodes.length === 0) return undefined;
   const box = checkbox(entry.nodes);
   if (box) converter.take(box);
   const inner = entry.element ? styled(entry.element, declarations(entry.element), style) : style;
   const blocks = converter.blocks(entry.nodes, inner);
+  if (!box && blocks.length === 0) return undefined;
   return box ? { blocks, checked: box.attributes["checked"] !== undefined } : { blocks };
 }
 
@@ -178,27 +190,32 @@ function numberingOf(element: XmlElement): Numbering {
   };
 }
 
-function firstNumber(element: XmlElement, { reversed }: Numbering): number {
+function firstNumber(element: XmlElement, { reversed }: Numbering, rows: readonly Entry[]): number {
   const start = integer(element.attributes["start"]);
   if (start !== undefined) return start;
-  return reversed ? elements(element, "li").length : 1;
+  return reversed ? rows.reduce((count, row) => count + (row.element ? 1 : 0), 0) : 1;
 }
 
-export function list(converter: Converter, element: XmlElement, { flow, style }: Spot): void {
+export function list(converter: Converter, element: XmlElement, spot: Spot): void {
+  const { flow, style } = spot;
   const numbering = numberingOf(element);
   flow.end();
-  let next = firstNumber(element, numbering);
+  const rows = entries(converter, element);
+  let next = firstNumber(element, numbering, rows);
   const items = new Items(flow, numbering.ordered);
-  for (const entry of entries(converter, element)) {
+  for (const entry of rows) {
     if (isWrapper(entry)) {
-      items.close();
-      converter.walk(entry.nodes, { flow, style });
+      items.walkSiblings(converter, entry, spot);
       continue;
     }
     const number = integer(entry.element?.attributes["value"]) ?? next;
     next = number + (numbering.reversed ? -1 : 1);
+    if (entry.counterOnly) {
+      items.walkSiblings(converter, entry, spot);
+      continue;
+    }
     const item = itemOf(converter, entry, style);
-    if (item.blocks.length === 0 && item.checked === undefined) continue;
+    if (!item) continue;
     const label = labelOf(numbering, entry, number);
     items.add(label === undefined ? item : { ...item, label }, number);
   }

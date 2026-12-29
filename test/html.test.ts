@@ -86,6 +86,39 @@ describe("html", () => {
     ]);
   });
 
+  it("starts a reversed list without counting items removed from the layout", () => {
+    const markup =
+      '<ol reversed><li>two<li hidden value="8">gone<li style="display:none">gone<li>one</ol>';
+    expect(blocksOf(markup)).toMatchObject([
+      { start: 2, items: [{ label: "2." }, { label: "1." }] },
+    ]);
+    expect(lossesOf(markup)).toEqual(["2 hidden passages left out on page 1"]);
+  });
+
+  it("counts invisible list items without reading their text", () => {
+    const markup = '<ol reversed><li>three<li style="visibility:hidden">secret<li>one</ol>';
+    expect(blocksOf(markup)).toMatchObject([
+      { start: 3, items: [{ label: "3." }, { label: "1." }] },
+    ]);
+    expect(textsOf(markup).join("")).not.toContain("secret");
+    expect(lossesOf(markup)).toEqual(["1 hidden passage left out on page 1"]);
+    expect(
+      blocksOf('<ol><li>one<li style="visibility:hidden" value="6">secret<li>seven</ol>'),
+    ).toMatchObject([{ items: [{}] }, { start: 7, items: [{}] }]);
+  });
+
+  it("keeps siblings after an invisible item outside its marker", () => {
+    const markup =
+      '<ol><li>one</li><li style="visibility:hidden" value="6">secret</li>' +
+      "<div>visible sibling</div><ul><li>nested</li></ul><li>seven</li></ol>";
+    expect(blocksOf(markup)).toMatchObject([
+      { type: "list", items: [{}] },
+      paragraph("visible sibling"),
+      { type: "list", ordered: false, items: [{}] },
+      { type: "list", start: 7, items: [{}] },
+    ]);
+  });
+
   it("reads check boxes of a task list", () => {
     expect(
       blocksOf('<ul><li><input type="checkbox" checked> done<li><input type="checkbox">open</ul>'),
