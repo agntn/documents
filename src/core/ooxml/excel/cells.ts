@@ -39,11 +39,19 @@ function textContent(text: string): readonly Inline[] {
   return shown(line);
 }
 
-function serialOf(iso: string, date1904: boolean): number | undefined {
-  const [, date, time = "00:00"] =
+function parseTimestamp(iso: string, start: string): number {
+  const [, date, time] =
     /^(\d{4}-\d{2}-\d{2})?(?:T?(\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?))?Z?$/u.exec(iso) ?? [];
+  if (!date) return time ? Date.parse(`${start}T${time}Z`) : Number.NaN;
+  // Date.parse quietly moves April 31 into May.
+  const day = Number(date.slice(-2));
+  if (day > 28 && new Date(date).getUTCDate() !== day) return Number.NaN;
+  return Date.parse(`${date}T${time ?? "00:00"}Z`);
+}
+
+function serialOf(iso: string, date1904: boolean): number | undefined {
   const start = date1904 ? "1904-01-01" : "1899-12-30";
-  const at = Date.parse(`${date ?? start}T${time}Z`);
+  const at = parseTimestamp(iso, start);
   if (Number.isNaN(at)) return undefined;
   const serial = (at - Date.parse(`${start}T00:00Z`)) / DAY_MILLISECONDS;
   // Counting from December 30 puts January 1 at 2. Excel's extra day comes after February 28.
@@ -51,9 +59,11 @@ function serialOf(iso: string, date1904: boolean): number | undefined {
 }
 
 function dateContent(value: string, style: number, source: CellSource): readonly Inline[] {
-  const serial = source.styles.general(style) ? undefined : serialOf(value.trim(), source.date1904);
-  if (serial !== undefined) return numberContent(String(serial), style, source);
-  return textContent(value.replace("T", " ").replace(/ 00:00(?::00(?:\.0+)?)?Z?$/u, ""));
+  if (source.styles.general(style)) {
+    return textContent(value.replace("T", " ").replace(/ 00:00(?::00(?:\.0+)?)?Z?$/u, ""));
+  }
+  const serial = serialOf(value.trim(), source.date1904);
+  return serial === undefined ? textContent(value) : numberContent(String(serial), style, source);
 }
 
 function numberContent(value: string, style: number, source: CellSource): readonly Inline[] {

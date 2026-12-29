@@ -148,6 +148,30 @@ describe("xlsx cells", () => {
     expect(textOf(oneSheet(xml, { formats: [22] }))).toBe(expected);
   });
 
+  it.each([
+    "2026-04-15T12:15:00+02:00",
+    "2026-04-15T00:00:00-03:30",
+    "2025-02-29",
+    "2026-04-31T12:30:00Z",
+    "TBD",
+    "Z",
+  ])("keeps %s as text when a date format would invent a date", (value) => {
+    const xml = `<sheetData><row><c t="d" s="1"><v>${value}</v></c></row></sheetData>`;
+    expect(textOf(oneSheet(xml, { formats: [22] }))).toBe(value);
+  });
+
+  it("still formats a leap day and a time without a date", () => {
+    const xml = `<sheetData><row>
+      <c t="d" s="1"><v>2024-02-29T13:05:00Z</v></c>
+      <c t="d" s="2"><v>13:05:00</v></c>
+      </row></sheetData>`;
+    const [table] = tables(oneSheet(xml, { formats: [22, 18] }).pages[0]!.blocks);
+    expect(table!.rows[0]!.cells.map((cell) => blockText(cell.blocks))).toEqual([
+      "2024-02-29 13:05",
+      "1:05 PM",
+    ]);
+  });
+
   it("leaves early ISO dates in the 1904 calendar alone", () => {
     const xml = '<sheetData><row><c t="d" s="1"><v>1904-02-28</v></c></row></sheetData>';
     expect(textOf(oneSheet(xml, { formats: [14], date1904: true }))).toBe("1904-02-28");
