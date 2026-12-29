@@ -92,6 +92,19 @@ describe("epub", () => {
     expect(document.notes.map((note) => blockText(note.blocks))).toEqual(["Proof."]);
   });
 
+  it("finds the chapter's note even when a template uses the same id", () => {
+    const book = bookOf({
+      chapters: {
+        "a.xhtml": '<p>Claim<a epub:type="noteref" href="notes.xhtml#n">1</a></p>',
+        "notes.xhtml":
+          '<template><aside id="n">Sample</aside></template><aside id="n">Proof.</aside>',
+      },
+    });
+    const document = read(book);
+    expect(document.notes.map((note) => blockText(note.blocks))).toEqual(["Proof."]);
+    expect(chaptersOf(document)).toEqual(["Claim", ""]);
+  });
+
   it("drops a list of endnotes left with nothing in it", () => {
     const book = bookOf({
       chapters: {
