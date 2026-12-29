@@ -134,6 +134,11 @@ describe("xlsx cells", () => {
     expect(losses(document)).toEqual(["1 link inside the document kept as plain text on sheet 1"]);
   });
 
+  it("keeps a late timestamp on its own day in the built-in short date format", () => {
+    const xml = '<sheetData><row><c s="1"><v>45000.999998</v></c></row></sheetData>';
+    expect(textOf(oneSheet(xml, { formats: [14] }))).toBe("2023-03-15");
+  });
+
   it("counts dates from 1904 when the workbook does", () => {
     const xml = '<sheetData><row><c s="1"><v>1</v></c></row></sheetData>';
     expect(textOf(oneSheet(xml, { formats: [14], date1904: true }))).toBe("1904-01-02");

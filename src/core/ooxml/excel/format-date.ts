@@ -183,9 +183,12 @@ export function compileDate(
     ...fields.filter(({ kind }) => kind === "fraction").map(({ text }) => text.length),
   );
   const withDay = fields.some(({ kind, text }) => kind === "date" && /^dd?$/u.test(text));
+  const dateOnly = fields.every(
+    ({ kind, text }) => kind === "literal" || (kind === "date" && !/^[hs]/u.test(text)),
+  );
   const layout = { date1904, digits, names: namesFor(locale, withDay) };
   return (serial) => {
-    const moment = momentOf(serial, layout);
+    const moment = momentOf(dateOnly ? Math.floor(serial) : serial, layout);
     return moment && written(fields, moment);
   };
 }
