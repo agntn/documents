@@ -70,9 +70,9 @@ class Parts {
 }
 
 function span(value: string | undefined, most: number): number {
-  const number = Number.parseInt(value ?? "", 10);
-  if (Number.isNaN(number) || number < 1) return 1;
-  return Math.min(number, most);
+  if (value === undefined) return 1;
+  const number = Number.parseInt(value, 10);
+  return number >= 0 ? Math.min(number, most) : 1;
 }
 
 /** How a cell is read: what it inherits and how many rows its group has left. */
@@ -84,9 +84,8 @@ interface CellContext {
 function cellOf(converter: Converter, cell: XmlElement, { style, left }: CellContext): TableCell {
   const inner = styled(cell, declarations(cell), style);
   const blocks = converter.blocks(cell.children, inner);
-  const colSpan = span(cell.attributes["colspan"], MAX_COLUMN_SPAN);
-  const rows = cell.attributes["rowspan"]?.trim();
-  const rowSpan = rows === "0" ? left : span(rows, left);
+  const colSpan = span(cell.attributes["colspan"], MAX_COLUMN_SPAN) || 1;
+  const rowSpan = span(cell.attributes["rowspan"], left) || left;
   return { blocks, ...(colSpan > 1 && { colSpan }), ...(rowSpan > 1 && { rowSpan }) };
 }
 
